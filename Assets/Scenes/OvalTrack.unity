@@ -293,11 +293,11 @@ MonoBehaviour:
   chaseOffset: {x: 0, y: 3.1, z: -8.2}
   lookAheadOffset: {x: 0, y: 1.35, z: 6}
   hoodOffset: {x: 0, y: 1.35, z: 0.55}
-  positionFollowSpeed: 10
+  positionFollowSpeed: 12
   rotationFollowSpeed: 12
   baseFov: 60
-  maxSpeedFov: 74
-  fovMaxSpeedMps: 62
+  maxSpeedFov: 75
+  fovMaxSpeedMps: 110
   showHud: 1
 --- !u!1 &410087039
 GameObject:
@@ -675,19 +675,19 @@ MonoBehaviour:
   trackSpline: {fileID: 1200000002}
   snapToStartGridOnStart: 1
   startGridSlot: 0
-  maxForwardSpeed: 62
-  maxReverseSpeed: 16
-  acceleration: 28
-  brakeDeceleration: 44
-  coastDeceleration: 8
-  steerSpeedDegrees: 105
-  lateralGrip: 26
-  driftLateralGrip: 8
-  minSpeedForFullSteer: 10
+  maxForwardSpeed: 110
+  maxReverseSpeed: 24
+  acceleration: 36
+  brakeDeceleration: 65
+  coastDeceleration: 10
+  steerSpeedDegrees: 120
+  lateralGrip: 95
+  driftLateralGrip: 26
+  minSpeedForFullSteer: 12
   groundCheckOriginHeight: 0.9
   groundCheckDistance: 2.2
   normalAlignSpeed: 10
-  downforce: 12
+  downforce: 24
 --- !u!114 &1300000005
 MonoBehaviour:
   m_ObjectHideFlags: 0

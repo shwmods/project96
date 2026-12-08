@@ -19,23 +19,23 @@ namespace Project96.Vehicle
         [SerializeField, Min(0)] private int startGridSlot = 0;
 
         [Header("Speed & Acceleration")]
-        [SerializeField, Min(5f)] private float maxForwardSpeed = 62f;
-        [SerializeField, Min(2f)] private float maxReverseSpeed = 16f;
-        [SerializeField, Min(1f)] private float acceleration = 28f;
-        [SerializeField, Min(1f)] private float brakeDeceleration = 44f;
-        [SerializeField, Min(0f)] private float coastDeceleration = 8f;
+        [SerializeField, Min(5f)] private float maxForwardSpeed = 110f;
+        [SerializeField, Min(2f)] private float maxReverseSpeed = 24f;
+        [SerializeField, Min(1f)] private float acceleration = 36f;
+        [SerializeField, Min(1f)] private float brakeDeceleration = 65f;
+        [SerializeField, Min(0f)] private float coastDeceleration = 10f;
 
         [Header("Steering & Grip")]
-        [SerializeField, Min(10f)] private float steerSpeedDegrees = 105f;
-        [SerializeField, Min(1f)] private float lateralGrip = 26f;
-        [SerializeField, Min(1f)] private float driftLateralGrip = 8f;
-        [SerializeField, Min(0.5f)] private float minSpeedForFullSteer = 10f;
+        [SerializeField, Min(10f)] private float steerSpeedDegrees = 120f;
+        [SerializeField, Min(1f)] private float lateralGrip = 95f;
+        [SerializeField, Min(1f)] private float driftLateralGrip = 26f;
+        [SerializeField, Min(0.5f)] private float minSpeedForFullSteer = 12f;
 
         [Header("Ground & Banking Alignment")]
         [SerializeField, Min(0.2f)] private float groundCheckOriginHeight = 0.9f;
         [SerializeField, Min(0.5f)] private float groundCheckDistance = 2.2f;
         [SerializeField, Min(1f)] private float normalAlignSpeed = 10f;
-        [SerializeField, Min(0f)] private float downforce = 12f;
+        [SerializeField, Min(0f)] private float downforce = 24f;
 
         private Rigidbody rb;
         private BoxCollider boxCollider;
@@ -78,8 +78,8 @@ namespace Project96.Vehicle
             boxCollider = GetComponent<BoxCollider>();
             frictionlessMaterial = new PhysicsMaterial("CarFrictionless")
             {
-                dynamicFriction = 0f,
-                staticFriction = 0f,
+                dynamicFriction = 0.1f,
+                staticFriction = 0.1f,
                 bounciness = 0f,
                 frictionCombine = PhysicsMaterialCombine.Minimum,
                 bounceCombine = PhysicsMaterialCombine.Minimum
@@ -204,7 +204,12 @@ namespace Project96.Vehicle
             }
 
             throttleInput = Mathf.Clamp(throttle, -1f, 1f);
-            steerInput = Mathf.Clamp(steer, -1f, 1f);
+
+            // Smooth steering ramp so keyboard taps make fine adjustments instead of jerking into walls
+            float targetSteer = Mathf.Clamp(steer, -1f, 1f);
+            float rampRate = Mathf.Abs(targetSteer) > 0.01f ? 5.5f : 9.0f;
+            steerInput = Mathf.MoveTowards(steerInput, targetSteer, rampRate * Time.deltaTime);
+
             driftInput = drift;
         }
 
@@ -281,32 +286,30 @@ namespace Project96.Vehicle
 
             if (isGrounded)
             {
-                // 1. Steering yaw scaled smoothly by speed
+                // 1. Steering yaw scaled smoothly by speed (full turning authority)
                 float absSpeed = Mathf.Abs(forwardSpeed);
                 if (absSpeed > 0.35f && Mathf.Abs(steerInput) > 0.01f)
                 {
                     float speedFactor = Mathf.Clamp01(absSpeed / minSpeedForFullSteer);
-                    // Slightly calmer steering at top speed for stable oval arcs
-                    float highSpeedStability = Mathf.Lerp(1f, 0.72f, Mathf.Clamp01(absSpeed / maxForwardSpeed));
                     float reverseSign = forwardSpeed >= -0.1f ? 1f : -1f;
                     float driftBonus = driftInput ? 1.18f : 1f;
 
-                    float yawDelta = steerInput * steerSpeedDegrees * speedFactor * highSpeedStability * driftBonus * reverseSign * dt;
+                    float yawDelta = steerInput * steerSpeedDegrees * speedFactor * driftBonus * reverseSign * dt;
                     Quaternion yawRot = Quaternion.AngleAxis(yawDelta, groundNormal);
                     fwd = (yawRot * fwd).normalized;
                 }
 
-                // 2. Align smoothly to banked track surface normal
+                // 2. Smoothly align ONLY the up-axis to the banked surface normal so yaw steering is never damped
                 rb.angularVelocity = Vector3.zero;
-                Vector3 projectedFwd = Vector3.ProjectOnPlane(fwd, groundNormal);
+                Vector3 smoothedUp = Vector3.Slerp(up, groundNormal, 1f - Mathf.Exp(-normalAlignSpeed * dt)).normalized;
+                Vector3 projectedFwd = Vector3.ProjectOnPlane(fwd, smoothedUp);
                 if (projectedFwd.sqrMagnitude > 0.001f)
                 {
-                    Quaternion targetRot = Quaternion.LookRotation(projectedFwd.normalized, groundNormal);
-                    Quaternion smoothedRot = Quaternion.Slerp(rb.rotation, targetRot, 1f - Mathf.Exp(-normalAlignSpeed * dt));
-                    rb.MoveRotation(smoothedRot);
-                    fwd = smoothedRot * Vector3.forward;
-                    right = smoothedRot * Vector3.right;
-                    up = smoothedRot * Vector3.up;
+                    Quaternion targetRot = Quaternion.LookRotation(projectedFwd.normalized, smoothedUp);
+                    rb.MoveRotation(targetRot);
+                    fwd = targetRot * Vector3.forward;
+                    right = targetRot * Vector3.right;
+                    up = targetRot * Vector3.up;
                 }
 
                 // 3. Forward acceleration, braking, reverse, and surface rolling resistance

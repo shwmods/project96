@@ -26,13 +26,13 @@ namespace Project96.Vehicle
         [SerializeField] private Vector3 chaseOffset = new Vector3(0f, 3.1f, -8.2f);
         [SerializeField] private Vector3 lookAheadOffset = new Vector3(0f, 1.35f, 6.0f);
         [SerializeField] private Vector3 hoodOffset = new Vector3(0f, 1.35f, 0.55f);
-        [SerializeField, Min(1f)] private float positionFollowSpeed = 10f;
+        [SerializeField, Min(1f)] private float positionFollowSpeed = 12f;
         [SerializeField, Min(1f)] private float rotationFollowSpeed = 12f;
 
         [Header("Speed FOV")]
         [SerializeField] private float baseFov = 60f;
-        [SerializeField] private float maxSpeedFov = 74f;
-        [SerializeField] private float fovMaxSpeedMps = 62f;
+        [SerializeField] private float maxSpeedFov = 75f;
+        [SerializeField] private float fovMaxSpeedMps = 110f;
 
         [Header("HUD")]
         [SerializeField] private bool showHud = true;
